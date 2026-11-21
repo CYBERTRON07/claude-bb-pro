@@ -23,7 +23,7 @@ concurrency:
 jobs:
   scan:
     if: ${{ inputs.authorization == true }}
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, approved-egress]
     environment: authorized-security-scan
     timeout-minutes: 30
     steps:
@@ -34,9 +34,15 @@ jobs:
       - name: Confirm GitHub environment setup
         env:
           SCAN_APPROVAL_READY: ${{ vars.SCAN_APPROVAL_READY }}
+          LIVE_SCAN_RELEASE_APPROVED: ${{ vars.LIVE_SCAN_RELEASE_APPROVED }}
+          PROGRAM_RULES_REVIEWED: ${{ vars.PROGRAM_RULES_REVIEWED }}
           USE_CLAUDE: ${{ inputs.claude }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
+          if [[ "$LIVE_SCAN_RELEASE_APPROVED" != "true" || "$PROGRAM_RULES_REVIEWED" != "true" ]]; then
+            echo "::error::Live scan release and program rules review must both be approved."
+            exit 1
+          fi
           if [[ "$SCAN_APPROVAL_READY" != "true" ]]; then
             echo "::error::Environment variable SCAN_APPROVAL_READY must be true after you configure environment protection."
             exit 1
@@ -45,19 +51,21 @@ jobs:
             echo "::error::Claude analysis was requested but ANTHROPIC_API_KEY is missing."
             exit 1
           fi
-      - name: Validate target against policy before installing dependencies
+      - name: Validate exact scope and approved runner
         env:
           TARGET_URL: ${{ inputs.target_url }}
+          SCAN_APPROVAL_READY: ${{ vars.SCAN_APPROVAL_READY }}
+          LIVE_SCAN_RELEASE_APPROVED: ${{ vars.LIVE_SCAN_RELEASE_APPROVED }}
+          PROGRAM_RULES_REVIEWED: ${{ vars.PROGRAM_RULES_REVIEWED }}
+          AUTHORIZED_RUNNER: ${{ vars.AUTHORIZED_RUNNER }}
+          API_IP_WHITELIST_APPROVED: ${{ vars.API_IP_WHITELIST_APPROVED }}
+          APPROVED_EGRESS_IP: ${{ vars.APPROVED_EGRESS_IP }}
         run: |
-          python - <<'PY'
-          import os
-          from scope_policy import allowed, load_policy
-          target = os.environ["TARGET_URL"]
-          policy = load_policy("program_policy.json")
-          if not allowed(target, policy):
-              raise SystemExit("Denied: target not explicitly enabled in committed scope policy")
-          print("Exact HTTPS host and path accepted by committed policy")
-          PY
+          # This checks the current egress of the controlled self-hosted runner.
+          # No target traffic is sent until preflight succeeds.
+          export CURRENT_EGRESS_IP
+          CURRENT_EGRESS_IP="$(curl --fail --silent --show-error --max-time 8 https://api.ipify.org)"
+          python scan_preflight.py --url "$TARGET_URL" --policy program_policy.json
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
       - name: Scan authorized host only
@@ -67,7 +75,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
         run: |
-          ARGS=(--url "$TARGET_URL" --policy program_policy.json --authorized --public-only --max-pages 50 --depth 3 --rate 1 --output reports)
+          ARGS=(--url "$TARGET_URL" --policy program_policy.json --authorized --public-only --max-pages 20 --depth 2 --rate 2 --output reports)
           if [[ "$USE_CLAUDE" == "true" ]]; then ARGS+=(--claude); fi
           python bench.py "${ARGS[@]}"
       - name: Upload report
