@@ -16,6 +16,21 @@ This profile was derived from the researcher-provided program excerpt on 2026-11
 
 No wildcards. All other domains and subdomains are **out of scope**. The example uses `out_of_scope_domains: ["*"]` and all target `enabled` fields are false, so this profile blocks all requests even if loaded directly.
 
+## Program focus areas (from researcher-provided brief)
+
+- Domain names, DNS management, order form
+- Access to other users' accounts or information — assess only with permitted test identities and minimal evidence; do not access unrelated users' data
+- Information that should not be available
+- User passwords — do not harvest, disclose, or change third-party credentials
+- World hosting panel
+
+## Out-of-scope rules explicitly supplied
+
+1. **Any type of DDoS or DoS attack** — the environment is production.
+2. **Automated testing on support channels**.
+
+Additional protective constraints below are *our safe operating defaults*, not claims that Bugcrowd listed each item as out of scope.
+
 ## Program restrictions reflected in the profile
 
 - No denial-of-service or distributed denial-of-service testing on production.
