@@ -14,7 +14,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Compile
-        run: python -m compileall -q bench.py scope_policy.py vrt_catalog.py
+        run: python -m compileall -q bench.py scope_policy.py vrt_catalog.py api_assertions.py business_rules.py proof_validator.py
       - name: Unit tests
         run: python -m unittest discover -s tests -v
       - name: Build Docker image
