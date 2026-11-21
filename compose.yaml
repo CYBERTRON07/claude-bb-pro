@@ -1,0 +1,15 @@
+services:
+  scanner:
+    build: .
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    volumes:
+      - ./program_policy.json:/app/program_policy.json:ro
+      - ./reports:/app/reports
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-}
+    command: ["--url", "${TARGET_URL:?Set TARGET_URL}", "--policy", "program_policy.json", "--authorized", "--public-only", "--max-pages", "50", "--depth", "3", "--rate", "1", "--output", "reports"]
