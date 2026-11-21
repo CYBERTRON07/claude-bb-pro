@@ -8,6 +8,7 @@ it does NOT replace firewall egress controls or operator-approved scope.
 """
 import ipaddress
 import socket
+import urllib3
 from urllib.parse import urlsplit
 
 MAX_RESPONSE_BYTES = 1_000_000
@@ -36,7 +37,6 @@ def resolve_public_addresses(hostname):
 def get_pinned_response(url, method="GET", headers=None, max_bytes=MAX_RESPONSE_BYTES):
     """Return an httpx.Response without doing any DNS lookup at connection time."""
     import httpx
-    import urllib3
 
     if method not in {"GET", "HEAD"}:
         raise TransportDenied("Only GET/HEAD may be sent")
