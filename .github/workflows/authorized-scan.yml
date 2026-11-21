@@ -74,7 +74,18 @@ jobs:
           USE_CLAUDE: ${{ inputs.claude }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
+          SCAN_APPROVAL_READY: ${{ vars.SCAN_APPROVAL_READY }}
+          LIVE_SCAN_RELEASE_APPROVED: ${{ vars.LIVE_SCAN_RELEASE_APPROVED }}
+          PROGRAM_RULES_REVIEWED: ${{ vars.PROGRAM_RULES_REVIEWED }}
+          AUTHORIZED_RUNNER: ${{ vars.AUTHORIZED_RUNNER }}
+          API_IP_WHITELIST_APPROVED: ${{ vars.API_IP_WHITELIST_APPROVED }}
+          APPROVED_EGRESS_IP: ${{ vars.APPROVED_EGRESS_IP }}
         run: |
+          # Repeat preflight immediately before any request; the prior step's
+          # shell environment is not inherited by this GitHub Actions step.
+          export CURRENT_EGRESS_IP
+          CURRENT_EGRESS_IP="$(curl --fail --silent --show-error --max-time 8 https://api.ipify.org)"
+          python scan_preflight.py --url "$TARGET_URL" --policy program_policy.json
           ARGS=(--url "$TARGET_URL" --policy program_policy.json --authorized --public-only --max-pages 20 --depth 2 --rate 2 --output reports)
           if [[ "$USE_CLAUDE" == "true" ]]; then ARGS+=(--claude); fi
           python bench.py "${ARGS[@]}"
