@@ -1,0 +1,20 @@
+{
+  "program": "Synthetic training fixture only",
+  "cases": [
+    {
+      "id": "own-record",
+      "url": "https://app.example.test/records/self",
+      "method": "GET",
+      "expect": {
+        "status": 200,
+        "json_fields": {
+          "$.owner": "account-a"
+        }
+      },
+      "fixture": {
+        "status": 200,
+        "body_b64": "eyJvd25lciI6ICJhY2NvdW50LWEifQ=="
+      }
+    }
+  ]
+}
