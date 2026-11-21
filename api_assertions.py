@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 from scope_policy import load_policy
 from read_only_policy import approved_readonly
 from secure_transport import get_pinned_response
+from scan_preflight import preflight
 
 SENSITIVE = ("authorization", "cookie", "set-cookie", "x-api-key", "token", "password", "secret")
 METHODS = {"GET", "HEAD"}
@@ -128,6 +129,10 @@ def run(config, policy_path, live=False, authorized=False, token=None):
         raise ValueError("Provide 1-20 cases")
     if live and not authorized:
         raise ValueError("Live requests require explicit authorization")
+    if live:
+        for case in cases:
+            check_case_shape(case)
+            preflight(case["url"], policy, os.environ)
     ids = set()
     results = []
     for case in cases:
