@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "program": "PlanetHoster Bug Bounty",
+  "source": "https://bugcrowd.com/engagements/planethosterinc",
+  "policy_status": "DRAFT_NOT_AUTHORIZED_FOR_AUTOMATED_EXECUTION",
+  "authorization_requirements": {
+    "confirm_current_program_rules": true,
+    "confirm_account_enrolled_and_eligible": true,
+    "confirm_automation_permitted": true,
+    "confirm_test_credentials_for_authenticated_checks": true,
+    "api_testing_requires_approved_ip_whitelist": true,
+    "api_source_ip_whitelisted": false,
+    "full_out_of_scope_text_reviewed": false
+  },
+  "out_of_scope_domains": [
+    "*"
+  ],
+  "excluded_paths": [
+    "/logout*",
+    "/signout*",
+    "/delete*",
+    "/remove*",
+    "/checkout*",
+    "/payment*",
+    "/billing/charge*",
+    "/support*",
+    "/ticket*",
+    "/tickets*",
+    "/contact*"
+  ],
+  "excluded_categories": [
+    "denial_of_service",
+    "distributed_denial_of_service",
+    "social_engineering",
+    "credential_attack",
+    "support_channel_automation",
+    "spam",
+    "destructive_test",
+    "automated_purchase",
+    "automated_payment",
+    "account_email_change"
+  ],
+  "domains": {
+    "my.planethoster.com": {
+      "enabled": false,
+      "excluded_paths": [
+        "/support*",
+        "/ticket*",
+        "/tickets*",
+        "/domain-reseller*"
+      ],
+      "enabled_checks": [
+        "headers",
+        "cookies"
+      ],
+      "excluded_categories": [
+        "automated_purchase",
+        "automated_payment",
+        "account_email_change"
+      ]
+    },
+    "api.planethoster.net": {
+      "enabled": false,
+      "documented_api_base_paths": [
+        "/reseller-api/",
+        "/world-api/"
+      ],
+      "excluded_paths": [],
+      "enabled_checks": [
+        "headers"
+      ],
+      "excluded_categories": [
+        "api_testing_before_ip_whitelist_approval"
+      ]
+    },
+    "world.planethoster.net": {
+      "enabled": false,
+      "excluded_paths": [],
+      "enabled_checks": [
+        "headers",
+        "cookies"
+      ],
+      "excluded_categories": []
+    },
+    "mg.n0c.com": {
+      "enabled": false,
+      "excluded_paths": [],
+      "enabled_checks": [
+        "headers",
+        "cookies"
+      ],
+      "excluded_categories": []
+    },
+    "www.planethoster.com": {
+      "enabled": false,
+      "excluded_paths": [],
+      "enabled_checks": [
+        "headers",
+        "cookies"
+      ],
+      "excluded_categories": []
+    }
+  },
+  "notes": [
+    "Exact host allowlist; no wildcard subdomain expansion.",
+    "No automated requests to support channels, tickets, purchases, payments, destructive endpoints, or logout.",
+    "Do not access other users' data; use only permitted test accounts.",
+    "Scanner supports baseline passive observations only; VRT and business-logic impact need manual review.",
+    "Program content was supplied by researcher; full current brief and rules remain unverified."
+  ]
+}
