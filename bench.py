@@ -11,6 +11,9 @@ from pathlib import Path
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 from scope_policy import allowed, check_enabled, load_policy
+from read_only_policy import approved_readonly
+from secure_transport import get_pinned_response, TransportDenied
+from scan_preflight import preflight
 from vrt_catalog import VRT
 
 def public_dns(host):
@@ -45,42 +48,36 @@ def inspect(url, response, policy):
     return found
 
 def scan(url, policy, max_pages, depth, rate, public_only):
-    import httpx
     from bs4 import BeautifulSoup
     start = normalize(url)
-    if not allowed(start, policy):
-        raise ValueError("Target is not an enabled exact HTTPS host in policy")
-    if public_only and not public_dns(urlsplit(start).hostname):
-        raise ValueError("Target does not resolve exclusively to public IP addresses")
+    if not approved_readonly(start, policy):
+        raise ValueError("Target not an exact reviewed GET endpoint in the enabled policy")
     queue = deque([(start, 0)])
     visited, findings, endpoints, errors = set(), [], set(), []
-    with httpx.Client(follow_redirects=False, timeout=10.0, trust_env=False,
-                      headers={"User-Agent": "CLAUDE-BB-PRO-Authorized-Assessment/1.0"}) as client:
-        while queue and len(visited) < max_pages:
-            current, level = queue.popleft()
-            if current in visited or not allowed(current, policy):
-                continue
-            host = urlsplit(current).hostname
-            if public_only and not public_dns(host):
-                errors.append({"url": current, "error": "DNS public-address validation failed"})
-                continue
-            visited.add(current)
-            try:
-                response = client.get(current)
-                findings.extend(inspect(current, response, policy))
-                endpoints.add(current)
-                if level < depth and "text/html" in response.headers.get("content-type", "").lower():
-                    soup = BeautifulSoup(response.text[:1_000_000], "html.parser")
-                    for tag in soup.select("a[href], form[action], script[src]"):
-                        candidate = tag.get("href") or tag.get("action") or tag.get("src")
-                        if not candidate:
-                            continue
-                        target = normalize(urljoin(current, candidate))
-                        if allowed(target, policy) and target not in visited:
-                            queue.append((target, level + 1))
-            except httpx.HTTPError as exc:
-                errors.append({"url": current, "error": type(exc).__name__})
-            time.sleep(max(rate, 0.5))
+    while queue and len(visited) < max_pages:
+        current, level = queue.popleft()
+        if current in visited or not approved_readonly(current, policy):
+            continue
+        visited.add(current)
+        try:
+            # HTTPS connection is pinned to a validated public IP, while TLS
+            # SNI/certificate identity remains the approved domain.
+            response = get_pinned_response(current, "GET")
+            findings.extend(inspect(current, response, policy))
+            endpoints.add(current)
+            if level < depth and "text/html" in response.headers.get("content-type", "").lower():
+                soup = BeautifulSoup(response.text, "html.parser")
+                for tag in soup.select("a[href], form[action], script[src]"):
+                    candidate = tag.get("href") or tag.get("action") or tag.get("src")
+                    if not candidate:
+                        continue
+                    target = normalize(urljoin(current, candidate))
+                    if approved_readonly(target, policy) and target not in visited:
+                        queue.append((target, level + 1))
+        except Exception as exc:
+            # Avoid echoing network error text that could contain sensitive URLs.
+            errors.append({"url": current, "error_type": type(exc).__name__})
+        time.sleep(max(rate, 1.0))
     return {"target": start, "timestamp": datetime.now(timezone.utc).isoformat(),
             "visited": sorted(visited), "endpoints": sorted(endpoints),
             "findings": findings, "errors": errors}
@@ -117,9 +114,10 @@ def main():
     args = p.parse_args()
     if not args.authorized:
         p.error("--authorized is required")
-    if not (1 <= args.max_pages <= 100 and 0 <= args.depth <= 5 and args.rate >= 0.5):
+    if not (1 <= args.max_pages <= 50 and 0 <= args.depth <= 3 and args.rate >= 1.0):
         p.error("Scan bounds exceeded")
     policy = load_policy(args.policy)
+    preflight(args.url, policy, os.environ)
     result = scan(args.url, policy, args.max_pages, args.depth, args.rate, args.public_only)
     out = Path(args.output)
     out.mkdir(parents=True, exist_ok=True)
