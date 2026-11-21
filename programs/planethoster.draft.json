@@ -106,6 +106,18 @@
     "No automated requests to support channels, tickets, purchases, payments, destructive endpoints, or logout.",
     "Do not access other users' data; use only permitted test accounts.",
     "Scanner supports baseline passive observations only; VRT and business-logic impact need manual review.",
-    "Program content was supplied by researcher; full current brief and rules remain unverified."
+    "Program content was supplied by researcher; full current brief and rules remain unverified.",
+    "Two out-of-scope bullet points supplied; program brief completeness and any other exclusions are not yet independently verified."
+  ],
+  "focus_areas": [
+    "Domain Names, DNS Management, Order form",
+    "Access to other users' accounts / information",
+    "Information that should not be available",
+    "User passwords",
+    "World hosting panel"
+  ],
+  "confirmed_out_of_scope_from_user": [
+    "Any type of DDoS or DoS attacks - testing is against production",
+    "Automated testing on Support channels"
   ]
 }
