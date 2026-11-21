@@ -1,0 +1,6 @@
+.env
+__pycache__/
+.pytest_cache/
+reports/
+*.pyc
+program_policy.json
