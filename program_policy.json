@@ -1,0 +1,16 @@
+{
+  "program": "DISABLED - no authorized target scope provided",
+  "out_of_scope_domains": [
+    "*"
+  ],
+  "excluded_paths": [
+    "/*"
+  ],
+  "excluded_categories": [
+    "denial_of_service",
+    "social_engineering",
+    "destructive_test",
+    "credential_attack"
+  ],
+  "domains": {}
+}
