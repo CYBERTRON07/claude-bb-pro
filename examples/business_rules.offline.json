@@ -1,0 +1,17 @@
+{
+  "program": "Synthetic training fixture only",
+  "rules": [
+    {
+      "id": "order-total",
+      "rule": "must_equal",
+      "observed": 100,
+      "expected": 100
+    },
+    {
+      "id": "cross-account-access-denied",
+      "rule": "must_be_false",
+      "observed": false,
+      "expected": false
+    }
+  ]
+}
