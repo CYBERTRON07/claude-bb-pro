@@ -12,7 +12,9 @@ import socket
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from scope_policy import allowed, load_policy
+from scope_policy import load_policy
+from read_only_policy import approved_readonly
+from secure_transport import get_pinned_response
 
 SENSITIVE = ("authorization", "cookie", "set-cookie", "x-api-key", "token", "password", "secret")
 METHODS = {"GET", "HEAD"}
@@ -103,27 +105,18 @@ def run_fixture(case):
 
 
 def run_live(case, policy, token):
-    import httpx
     target = case["url"]
-    if not allowed(target, policy):
-        raise ValueError("Case is outside explicitly enabled HTTPS scope")
-    host = urlsplit(target).hostname
-    if not valid_public_host(host):
-        raise ValueError("Only globally routable DNS results allowed")
+    if not approved_readonly(target, policy, case.get("method", "GET")):
+        raise ValueError("Case not in exact approved read-only endpoint list")
     if not token:
-        raise ValueError("Missing token for authenticated checks")
-    # Authorization is supplied exclusively through Actions secret/environment.
-    # Never persist raw headers or responses.
-    with httpx.Client(follow_redirects=False, trust_env=False, timeout=8.0,
-                      headers={"Authorization": "Bearer " + token,
-                               "User-Agent": "CLAUDE-BB-PRO-ReadOnly-Assessment/1.0"}) as client:
-        with client.stream(case.get("method", "GET"), target) as response:
-            body = bytearray()
-            for chunk in response.iter_bytes():
-                body.extend(chunk)
-                if len(body) > MAX_BODY:
-                    raise ValueError("Response exceeded maximum evaluation size")
-            return evaluate(case, response.status_code, bytes(body))
+        raise ValueError("Missing secret for authenticated checks")
+    response = get_pinned_response(
+        target, case.get("method", "GET"),
+        headers={"Authorization": "Bearer " + token},
+        max_bytes=MAX_BODY,
+    )
+    # No raw response or authorization value is recorded in reports.
+    return evaluate(case, response.status_code, response.content)
 
 
 def run(config, policy_path, live=False, authorized=False, token=None):
@@ -142,7 +135,7 @@ def run(config, policy_path, live=False, authorized=False, token=None):
         if case["id"] in ids:
             raise ValueError("Duplicate case id")
         ids.add(case["id"])
-        if not allowed(case["url"], policy) and live:
+        if not approved_readonly(case["url"], policy, case.get("method", "GET")) and live:
             raise ValueError("Out-of-scope URL")
         results.append(run_live(case, policy, token) if live else run_fixture(case))
     return {"mode": "live-readonly" if live else "offline-fixtures",
