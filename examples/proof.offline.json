@@ -1,0 +1,43 @@
+{
+  "title": "Synthetic ownership invariant demonstration",
+  "baseline": {
+    "id": "baseline",
+    "url": "https://app.example.test/records/self",
+    "method": "GET",
+    "expect": {
+      "status": 200,
+      "json_fields": {
+        "$.owner": "account-a"
+      }
+    },
+    "fixture": {
+      "status": 200,
+      "body_b64": "eyJvd25lciI6ICJhY2NvdW50LWEifQ=="
+    }
+  },
+  "candidate": {
+    "id": "candidate",
+    "url": "https://app.example.test/records/self",
+    "method": "GET",
+    "expect": {
+      "status": 200,
+      "json_fields": {
+        "$.owner": "account-a"
+      }
+    },
+    "fixture": {
+      "status": 200,
+      "body_b64": "eyJvd25lciI6ICJhY2NvdW50LWIifQ=="
+    }
+  },
+  "rule_spec": {
+    "rules": [
+      {
+        "id": "ownership",
+        "rule": "must_equal",
+        "observed": "account-b",
+        "expected": "account-a"
+      }
+    ]
+  }
+}
