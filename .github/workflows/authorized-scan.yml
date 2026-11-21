@@ -1,0 +1,52 @@
+name: Authorized security scan
+on:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: 'Exact HTTPS URL listed as enabled in program_policy.json'
+        required: true
+        type: string
+      authorization:
+        description: 'I have written authorization and will follow the program rules'
+        required: true
+        type: boolean
+      claude:
+        description: 'Use Claude to review observations'
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  scan:
+    if: ${{ inputs.authorization == true }}
+    runs-on: ubuntu-latest
+    environment: authorized-security-scan
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Require explicitly configured policy
+        run: test -f program_policy.json
+      - name: Scan authorized host only
+        env:
+          TARGET_URL: ${{ inputs.target_url }}
+          USE_CLAUDE: ${{ inputs.claude }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_MODEL: ${{ vars.CLAUDE_MODEL }}
+        run: |
+          ARGS=(--url "$TARGET_URL" --policy program_policy.json --authorized --public-only --max-pages 50 --depth 3 --rate 1 --output reports)
+          if [[ "$USE_CLAUDE" == "true" ]]; then ARGS+=(--claude); fi
+          python bench.py "${ARGS[@]}"
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: authorized-scan-report
+          path: reports/
+          if-no-files-found: ignore
+          retention-days: 7
