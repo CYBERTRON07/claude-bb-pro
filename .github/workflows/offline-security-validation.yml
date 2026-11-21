@@ -1,0 +1,36 @@
+name: Offline API and business-logic validation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'api_assertions.py'
+      - 'business_rules.py'
+      - 'proof_validator.py'
+      - 'examples/**'
+      - 'tests/test_advanced_modules.py'
+      - '.github/workflows/offline-security-validation.yml'
+permissions:
+  contents: read
+jobs:
+  offline-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Validate API fixture assertions
+        run: python api_assertions.py --cases examples/api_cases.offline.json --output reports/api.json
+      - name: Validate business-logic invariants
+        run: python business_rules.py --spec examples/business_rules.offline.json --output reports/business.json
+      - name: Validate synthetic proof
+        run: python proof_validator.py --proof examples/proof.offline.json --output reports/proof.json
+      - name: Upload offline artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-security-validation
+          path: reports/
+          retention-days: 7
