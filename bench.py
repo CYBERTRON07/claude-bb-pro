@@ -13,6 +13,7 @@ from urllib.parse import urljoin, urlsplit, urlunsplit
 from scope_policy import allowed, check_enabled, load_policy
 from read_only_policy import approved_readonly
 from secure_transport import get_pinned_response, TransportDenied
+from scan_preflight import preflight
 from vrt_catalog import VRT
 
 def public_dns(host):
@@ -116,6 +117,7 @@ def main():
     if not (1 <= args.max_pages <= 50 and 0 <= args.depth <= 3 and args.rate >= 1.0):
         p.error("Scan bounds exceeded")
     policy = load_policy(args.policy)
+    preflight(args.url, policy, os.environ)
     result = scan(args.url, policy, args.max_pages, args.depth, args.rate, args.public_only)
     out = Path(args.output)
     out.mkdir(parents=True, exist_ok=True)
