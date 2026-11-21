@@ -1,0 +1,37 @@
+{
+  "program": "Replace with written authorized program",
+  "out_of_scope_domains": [
+    "*.thirdparty.example"
+  ],
+  "excluded_paths": [
+    "/logout*",
+    "/delete*",
+    "/payment/submit*"
+  ],
+  "excluded_categories": [
+    "denial_of_service",
+    "social_engineering"
+  ],
+  "domains": {
+    "app.example.test": {
+      "enabled": true,
+      "excluded_paths": [
+        "/account/close*"
+      ],
+      "enabled_checks": [
+        "headers",
+        "cookies",
+        "forms"
+      ],
+      "excluded_categories": []
+    },
+    "api.example.test": {
+      "enabled": false,
+      "excluded_paths": [],
+      "enabled_checks": [
+        "headers"
+      ],
+      "excluded_categories": []
+    }
+  }
+}
