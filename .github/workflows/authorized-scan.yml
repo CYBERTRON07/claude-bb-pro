@@ -17,6 +17,9 @@ on:
         default: false
 permissions:
   contents: read
+concurrency:
+  group: authorized-scan
+  cancel-in-progress: false
 jobs:
   scan:
     if: ${{ inputs.authorization == true }}
@@ -28,10 +31,35 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Confirm GitHub environment setup
+        env:
+          SCAN_APPROVAL_READY: ${{ vars.SCAN_APPROVAL_READY }}
+          USE_CLAUDE: ${{ inputs.claude }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [[ "$SCAN_APPROVAL_READY" != "true" ]]; then
+            echo "::error::Environment variable SCAN_APPROVAL_READY must be true after you configure environment protection."
+            exit 1
+          fi
+          if [[ "$USE_CLAUDE" == "true" && -z "$ANTHROPIC_API_KEY" ]]; then
+            echo "::error::Claude analysis was requested but ANTHROPIC_API_KEY is missing."
+            exit 1
+          fi
+      - name: Validate target against policy before installing dependencies
+        env:
+          TARGET_URL: ${{ inputs.target_url }}
+        run: |
+          python - <<'PY'
+          import os
+          from scope_policy import allowed, load_policy
+          target = os.environ["TARGET_URL"]
+          policy = load_policy("program_policy.json")
+          if not allowed(target, policy):
+              raise SystemExit("Denied: target not explicitly enabled in committed scope policy")
+          print("Exact HTTPS host and path accepted by committed policy")
+          PY
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
-      - name: Require explicitly configured policy
-        run: test -f program_policy.json
       - name: Scan authorized host only
         env:
           TARGET_URL: ${{ inputs.target_url }}
